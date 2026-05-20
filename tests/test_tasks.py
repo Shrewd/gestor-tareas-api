@@ -105,3 +105,41 @@ def test_update_done_task_status_returns_400(client):
     )
     assert resp.status_code == 400
     assert resp.json()["detail"] == "Cannot update a completed task"
+
+
+# --- Tests para el filtrado de tareas por estado ---
+
+
+def test_list_tasks_by_status_returns_filtered(client):
+    """Devuelve solo las tareas que coinciden con el estado solicitado."""
+    client.post("/tasks/", json={"title": "Pendiente 1"})
+    client.post("/tasks/", json={"title": "Pendiente 2"})
+    client.post(
+        "/tasks/", json={"title": "En progreso", "status": "in_progress"}
+    )
+
+    resp = client.get("/tasks/status/pending")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) == 2
+    assert all(t["status"] == "pending" for t in data)
+
+    resp = client.get("/tasks/status/in_progress")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) == 1
+    assert data[0]["title"] == "En progreso"
+
+
+def test_list_tasks_by_status_empty(client):
+    """Devuelve lista vacía cuando no hay tareas con el estado indicado."""
+    resp = client.get("/tasks/status/done")
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+def test_list_tasks_by_invalid_status_returns_422(client):
+    """Devuelve 422 cuando el estado no pertenece al enum TaskStatus."""
+    resp = client.get("/tasks/status/invalid")
+    assert resp.status_code == 422
+    assert "detail" in resp.json()
