@@ -42,6 +42,30 @@ def client():
     app.dependency_overrides.clear()
 
 
+# --- Tests para la validación de longitud del título al crear ---
+
+
+def test_create_task_short_title_returns_400(client):
+    """No se puede crear una tarea con un título de menos de 3 caracteres."""
+    resp = client.post("/tasks/", json={"title": "ab"})
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Title must be at least 3 characters long"
+
+
+def test_create_task_whitespace_title_returns_400(client):
+    """Un título compuesto solo de espacios no cuenta como válido."""
+    resp = client.post("/tasks/", json={"title": "   "})
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Title must be at least 3 characters long"
+
+
+def test_create_task_valid_title_succeeds(client):
+    """Se crea correctamente una tarea cuyo título tiene 3+ caracteres."""
+    resp = client.post("/tasks/", json={"title": "abc"})
+    assert resp.status_code == 201
+    assert resp.json()["title"] == "abc"
+
+
 # --- Tests para la restricción de tareas completadas ---
 
 
